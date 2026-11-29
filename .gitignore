@@ -1,4 +1,6 @@
 # Downloaded Schröder et al. 2020 session arrays. Do not commit.
 data/notebooks/
+data/boutons/
+data/.cache/
 data/.download-scratch/
 demo/__pycache__/

@@ -2,8 +2,12 @@
 %
 % Notebook root, first hit:
 %   getenv('MOTION_NOTEBOOKS')
-%   fullfile(pwd, 'data', 'notebooks')   public Schröder et al. 2020 release
-%   fullfile(pwd, '..', 'notebooks')     original thesis layout
+%   fullfile(pwd, 'data', 'notebooks')   thesis sessions from the SC-neuron zip
+%   fullfile(pwd, '..', 'notebooks')     original local layout
+%
+% The thesis mice (SS038, SS041, SS044, SS045, SS047, SS048, all 2015)
+% are in Figshare/UCL article 12162324, "sc neurons 2p.zip"
+% (CC BY-NC 4.0). Pupil files in that zip are eye.diameter.npy.
 %
 % Every subject/date/experiment folder that contains _ss_2pCalcium.dff.npy
 % is considered, so a 2015 tree loads when it is the root in use and the

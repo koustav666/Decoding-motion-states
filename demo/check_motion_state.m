@@ -43,12 +43,20 @@ run_threshold = 1.0;
 
 data_loading;
 
+wanted = getenv('MOTION_SESSION');
 session = 0;
 for i = 1:numel(activity_data)
-    if ~isempty(activity_data{i})
-        session = i;
-        break;
+    if isempty(activity_data{i})
+        continue;
     end
+    if ~isempty(wanted) && isempty(strfind(paths{i}, wanted))
+        continue;
+    end
+    session = i;
+    break;
+end
+if ~isempty(wanted) && session == 0
+    error('No loaded session matches MOTION_SESSION=%s', wanted);
 end
 
 if session > 0
