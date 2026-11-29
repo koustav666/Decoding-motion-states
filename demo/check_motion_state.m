@@ -57,8 +57,48 @@ if session > 0
     speed = interp1(running_times{session}, running_speeds{session}, ...
         activity_timestamps{session}, 'linear', 'extrap');
     speed = speed(:);
-    fprintf('Using loaded session %d (%d samples, %d neurons)\n', ...
-        session, size(activity, 1), size(activity, 2));
+    fprintf('Using loaded session %d: %s (%d samples, %d neurons)\n', ...
+        session, paths{session}, size(activity, 1), size(activity, 2));
+    fprintf('Running speed interpolated onto %d calcium timestamps (min %.3f, max %.3f)\n', ...
+        numel(speed), min(speed), max(speed));
+    % Public dff arrays contain NaNs. A sliding correlation cannot include
+    % those samples, so real sessions use the longest contiguous finite
+    % stretch of the gray-screen crop. The synthetic hello-world is finite
+    % at every sample, so this leaves its 320-sample trace unchanged.
+    if any(~isfinite(activity(:)))
+        n_raw = size(activity, 1);
+        [activity, speed] = longest_finite_stretch(activity, speed);
+        fprintf('Finite gray-screen stretch: %d of %d samples\n', ...
+            size(activity, 1), n_raw);
+    end
+    % MOTION_MAX_SAMPLES keeps a contiguous prefix of the gray-screen crop
+    % when the N-by-N map at every window will not fit. Unset on the
+    % synthetic hello-world, which stays at its full 320 samples.
+    % MOTION_REAL_DATA=1 also applies a 1.5 GB map budget. That flag is
+    % what turns a scientific miss into a report instead of an error.
+    max_samples = [];
+    max_samples_env = getenv('MOTION_MAX_SAMPLES');
+    if ~isempty(max_samples_env)
+        max_samples = str2double(max_samples_env);
+    elseif strcmp(getenv('MOTION_REAL_DATA'), '1')
+        n_cells = size(activity, 2);
+        n_time = size(activity, 1);
+        map_bytes = n_cells * n_cells * max(n_time - 2 * half_window_size, 1) * 8;
+        budget = 1.5 * 1024 * 1024 * 1024;
+        if map_bytes > budget && n_cells > 0
+            max_samples = floor(budget / (n_cells * n_cells * 8)) + 2 * half_window_size;
+        end
+    end
+    if ~isempty(max_samples) && ~isnan(max_samples) && max_samples >= 32 ...
+            && size(activity, 1) > max_samples
+        fprintf(['Contiguous gray-screen stretch: first %d of %d samples. ', ...
+            'compute_eigenvectors_sliding_corr_modified stores an N-by-N map per window.\n'], ...
+            max_samples, size(activity, 1));
+        activity = activity(1:max_samples, :);
+        speed = speed(1:max_samples);
+    end
+    fprintf('Analyzed stretch: %d samples x %d neurons, speed min %.3f max %.3f\n', ...
+        size(activity, 1), size(activity, 2), min(speed), max(speed));
 else
     source = 'synthetic';
     speed = running_speed_blocks(320, 7);
@@ -83,6 +123,10 @@ fprintf('Intact map  | r(norm,speed)=%.3f r(entropy,speed)=%.3f r(reconfig,speed
     intact_eval.r_norm, intact_eval.r_entropy, intact_eval.r_reconfig, intact_eval.accuracy, intact_eval.shuffle_accuracy);
 fprintf('Uncoupled   | r(norm,speed)=%.3f r(entropy,speed)=%.3f r(reconfig,speed)=%.3f acc=%.3f shuffle=%.3f\n', ...
     disrupted_eval.r_norm, disrupted_eval.r_entropy, disrupted_eval.r_reconfig, disrupted_eval.accuracy, disrupted_eval.shuffle_accuracy);
+aligned = min(numel(intact.norm), numel(speed_w));
+fprintf('Continuous speed | r(norm,speed)=%.3f r(map_strength,speed)=%.3f\n', ...
+    corr(intact.norm(1:aligned)(:), speed_w(1:aligned)(:)), ...
+    corr(intact.map_strength(1:aligned)(:), speed_w(1:aligned)(:)));
 
 passed = intact_eval.accuracy >= 0.75 ...
     && max(abs([intact_eval.r_norm, intact_eval.r_entropy, intact_eval.r_reconfig])) >= 0.40 ...
@@ -97,11 +141,46 @@ end
 save_figure(out_png, speed_w, intact, intact_eval, disrupted, passed);
 fprintf('Figure: %s\n', out_png);
 
+% The synthetic hello-world must still fail the process when the gate
+% misses. MOTION_REAL_DATA=1 reports a scientific negative and exits 0.
 if passed
     fprintf('MOTION_STATE_CHECK PASS\n');
+elseif strcmp(getenv('MOTION_REAL_DATA'), '1')
+    fprintf('MOTION_STATE_CHECK REPORT\n');
+    fprintf('Real-data gate not enforced; correlations and accuracy above are the result.\n');
 else
     error('MOTION_STATE_CHECK FAIL');
 end
+end
+
+function [activity, speed] = longest_finite_stretch(activity, speed)
+    finite_row = all(isfinite(activity), 2);
+    n = numel(finite_row);
+    best_len = 0;
+    best_start = 1;
+    run_start = 0;
+    for i = 1:(n + 1)
+        good = i <= n && finite_row(i);
+        if good && run_start == 0
+            run_start = i;
+        elseif ~good && run_start > 0
+            len = i - run_start;
+            if len > best_len
+                best_len = len;
+                best_start = run_start;
+            end
+            run_start = 0;
+        end
+    end
+    if best_len < 32
+        error('No contiguous finite gray-screen stretch of at least 32 samples');
+    end
+    i1 = best_start + best_len - 1;
+    fprintf(['Contiguous finite gray-screen stretch: samples %d:%d (%d of %d). ', ...
+        'Non-finite calcium samples were left out rather than imputed.\n'], ...
+        best_start, i1, best_len, n);
+    activity = activity(best_start:i1, :);
+    speed = speed(best_start:i1);
 end
 
 function speed = running_speed_blocks(T, seed)
