@@ -1,15 +1,16 @@
-% List of data directories
+% List of data directories. Forward slashes so the same paths resolve on
+% Linux Cloud Agents and on Windows.
 paths = {
-    '..\notebooks\SS038\2015-02-17\001'
-    '..\notebooks\SS041\2015-04-23\001'
-    '..\notebooks\SS044\2015-04-28\001'
-    '..\notebooks\SS044\2015-05-29\001'
-    '..\notebooks\SS045\2015-05-04\001'
-    '..\notebooks\SS045\2015-05-05\001'
-    '..\notebooks\SS047\2015-11-23\001'
-    '..\notebooks\SS047\2015-12-03\001'
-    '..\notebooks\SS048\2015-11-09\001'
-    '..\notebooks\SS048\2015-12-02\001'
+    fullfile('..', 'notebooks', 'SS038', '2015-02-17', '001')
+    fullfile('..', 'notebooks', 'SS041', '2015-04-23', '001')
+    fullfile('..', 'notebooks', 'SS044', '2015-04-28', '001')
+    fullfile('..', 'notebooks', 'SS044', '2015-05-29', '001')
+    fullfile('..', 'notebooks', 'SS045', '2015-05-04', '001')
+    fullfile('..', 'notebooks', 'SS045', '2015-05-05', '001')
+    fullfile('..', 'notebooks', 'SS047', '2015-11-23', '001')
+    fullfile('..', 'notebooks', 'SS047', '2015-12-03', '001')
+    fullfile('..', 'notebooks', 'SS048', '2015-11-09', '001')
+    fullfile('..', 'notebooks', 'SS048', '2015-12-02', '001')
 };
 
 activity_data = cell(length(paths), 1);
