@@ -11,8 +11,9 @@ A local copy of that zip is often named like
 
     Cell Press_20250414/12162324/sc neurons 2p/
 
-Only the arrays data_loading.m reads are extracted into data/notebooks.
-Receptive-field maps and other derived arrays stay in the zip.
+The arrays data_loading.m reads are extracted into data/notebooks, plus the
+grating and sparse-noise intervals and the running-correlation summaries.
+Receptive-field maps and tuning curves stay in the zip.
 """
 
 from __future__ import annotations
@@ -37,6 +38,17 @@ CORE_FILES = frozenset(
         "_ss_eye.diameter.npy",
         "_ss_eye.timestamps.npy",
         "_ss_2pRois.xyz.npy",
+        "_ss_recordings.gratings_intervals.npy",
+        "_ss_recordings.sparseNoise_intervals.npy",
+        "_ss_grating.intervals.npy",
+        "_ss_grating._ss_gratingID.npy",
+        "_ss_gratingID.directions.npy",
+        "_ss_gratingTrials.amplitudes.npy",
+        "_ss_gratingTrials.largePupil.npy",
+        "_ss_corrsRunning.rhosGratings.npy",
+        "_ss_corrsRunning.nullRhosGratings.npy",
+        "_ss_corrsRunning.rhosGrayScreen.npy",
+        "_ss_corrsRunning.nullRhosGrayScreen.npy",
     }
 )
 
